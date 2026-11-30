@@ -58,3 +58,26 @@ def test_chart_heatmap_tracks_and_removes_colorbar():
     assert chart._colorbars == []
     assert not chart._axes.images
 
+
+def test_chart_factory_uses_fallback_when_matplotlib_is_disabled(monkeypatch):
+    fallback = object()
+    monkeypatch.setattr(module, "_HAS_MATPLOTLIB", False)
+    monkeypatch.setattr(module, "_FallbackChartWidget", lambda _parent=None: fallback)
+
+    chart = module._create_chart_widget()
+
+    assert chart is fallback
+
+
+def test_chart_factory_falls_back_when_matplotlib_widget_fails(monkeypatch):
+    fallback = object()
+
+    def fail_to_create_chart(_parent=None):
+        raise RuntimeError("Qt canvas initialization failed")
+
+    monkeypatch.setattr(module, "_HAS_MATPLOTLIB", True)
+    monkeypatch.setattr(module, "_ResultsChartWidget", fail_to_create_chart)
+    monkeypatch.setattr(module, "_FallbackChartWidget", lambda _parent=None: fallback)
+
+    assert module._create_chart_widget() is fallback
+

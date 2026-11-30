@@ -59,6 +59,22 @@ def test_limit_parser_accepts_only_finite_numbers(dialog_module, text, expected)
     assert dialog_module.CrossSectionProfileDialog._parse_limit(text) == expected
 
 
+def test_chart_factory_uses_custom_widget_when_matplotlib_is_disabled(
+    dialog_module, monkeypatch
+):
+    fallback = object()
+    monkeypatch.setattr(dialog_module, "_HAS_MATPLOTLIB", False)
+    monkeypatch.setattr(
+        dialog_module,
+        "_ProfileChartWidget",
+        lambda _parent=None: fallback,
+    )
+
+    chart = dialog_module._create_chart_widget()
+
+    assert chart is fallback
+
+
 def test_apply_limits_parses_each_axis_and_color_bound(dialog_module):
     dialog = _dialog(dialog_module)
     dialog._limit_edits["y_min"].setText("1.5")

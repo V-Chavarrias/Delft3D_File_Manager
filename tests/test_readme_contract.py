@@ -28,7 +28,18 @@ def test_readme_has_required_headings():
 
 def test_readme_documents_supported_qgis_versions():
     compatibility = _readme_sections().get("Compatibility", "")
-    assert re.search(r"\bQGIS\s+3\.x\b", compatibility)
+    metadata = (
+        README_PATH.parent
+        / "Delft3DFileManager"
+        / "metadata.txt"
+    ).read_text(encoding="utf-8")
+    minimum = re.search(r"(?im)^qgisMinimumVersion\s*=\s*(.+)$", metadata)
+    assert minimum, "Plugin metadata must declare a QGIS minimum version"
+    assert re.search(
+        rf"\bQGIS\s+{re.escape(minimum.group(1).strip())}\b",
+        compatibility,
+    )
+    assert re.search(r"\bnewer QGIS 3 releases\b", compatibility)
     assert re.search(r"\bQGIS\s+4\.x\b", compatibility)
 
 

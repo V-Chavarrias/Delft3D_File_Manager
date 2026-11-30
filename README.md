@@ -5,7 +5,7 @@
 [![Release build](https://github.com/V-Chavarrias/Delft3D_File_Manager/actions/workflows/build.yml/badge.svg)](https://github.com/V-Chavarrias/Delft3D_File_Manager/actions/workflows/build.yml)
 [![Latest release](https://img.shields.io/github/v/release/V-Chavarrias/Delft3D_File_Manager)](https://github.com/V-Chavarrias/Delft3D_File_Manager/releases)
 [![CI Python](https://img.shields.io/badge/CI%20Python-3.10%20%7C%203.11%20%7C%203.12-blue)](https://github.com/V-Chavarrias/Delft3D_File_Manager/actions/workflows/test.yml)
-[![QGIS](https://img.shields.io/badge/QGIS-3.x%20%7C%204.x-589632)](https://qgis.org/)
+[![QGIS](https://img.shields.io/badge/QGIS-3.40%2B%20%7C%204.x-589632)](https://qgis.org/)
 
 An integrated QGIS workspace for importing, inspecting, analyzing, and exporting Delft3D FM models, meshes, forcing data, cross-sections, and simulation results.
 
@@ -15,10 +15,11 @@ Delft3D File Manager brings common Delft3D FM pre-processing, inspection, and po
 
 The plugin is intended for Delft3D FM modelers and GIS users who need to move between model files and map-based analysis. It supports complete simulation imports, mesh and partition inspection, cross-section and boundary-condition viewing, 1D and 2D result exploration, derived mesh calculations, bed-level interpolation, and creation of Delft3D-ready network and roughness-related inputs. Imported data is added to the current QGIS project as native mesh, vector, or table layers where possible, while derived outputs are written to documented NetCDF or ASCII side-cars.
 
-It supports QGIS 3.x and QGIS 4.x and is designed to keep the original model files unchanged unless an explicit in-place write operation is selected.
+It supports QGIS 3.40 and newer QGIS 3 releases, as well as QGIS 4.x. The CI runtime test uses QGIS 3.40.15; QGIS 4.0.3 has been smoke-tested locally. The plugin is designed to keep original model files unchanged unless an explicit in-place write operation is selected.
 
 ## Compatibility
-- QGIS 3.x and QGIS 4.x
+- QGIS 3.40 and newer QGIS 3 releases, and QGIS 4.x.
+- The packaged-plugin CI test runs against QGIS 3.40.15. QGIS 4.0.3 runtime and packaged-plugin smoke tests have also passed locally; broader QGIS 4 CI coverage remains a follow-up.
 
 ## Features
 - Installs the required Python dependencies from the plugin menu.
@@ -1112,6 +1113,9 @@ Testing
 This repository uses `pip` for test/development dependencies. The setup
 commands and CI upgrade pip before resolving `requirements-test.txt`; `uv`,
 `pixi`, and Poetry are not configured for this project.
+Matplotlib remains optional when running the plugin; the test dependencies
+install it to exercise plotting code, and tests separately verify the fallback
+widgets used when plotting is unavailable.
 
 For day-to-day development, run the fast unit suite. It uses QGIS/PyQt stubs
 and does not start a real QGIS runtime:
@@ -1143,9 +1147,8 @@ python-qgis.bat -m pytest --confcutdir=tests\e2e tests\e2e -m e2e
 The packaged-plugin lifecycle smoke test builds and extracts the ZIP before
 loading the package through `classFactory`, then checks menu/action registration
 and unload cleanup. It runs headlessly in the pinned QGIS 3.40.15 container in
-the [QGIS E2E workflow](./.github/workflows/qgis-e2e.yml). Pull-request runs are
-non-blocking while stability is measured; manual and scheduled runs report
-failures normally.
+the [QGIS E2E workflow](./.github/workflows/qgis-e2e.yml). The pull-request job
+is blocking so runtime regressions fail CI.
 
 Coverage is branch-aware. CI enforces a 55% coverage floor and the test
 workflow publishes `coverage.xml` as an artifact. The standard test suite
@@ -1167,8 +1170,8 @@ pre-commit run --all-files
 
 Release:
 ```
-git tag v11.1.0
-git push origin v11.1.0
+git tag v11.8.1
+git push origin v11.8.1
 ```
 
 ## License

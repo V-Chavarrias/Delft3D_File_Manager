@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from tests.readme_helpers import README_PATH, extract_h1_title
@@ -61,3 +62,10 @@ def test_metadata_name_matches_readme_title():
 
     assert readme_title
     assert metadata.get("name") == readme_title
+
+
+def test_readme_release_tag_example_matches_plugin_version():
+    metadata = _parse_general_metadata(METADATA_PATH.read_text(encoding="utf-8"))
+    readme = README_PATH.read_text(encoding="utf-8")
+
+    assert f"git tag v{metadata['version']}" in readme

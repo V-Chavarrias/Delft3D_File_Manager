@@ -54,3 +54,13 @@ def test_chart_clear_series_displays_message():
     assert chart._series == []
     assert chart._axes.texts[0].get_text() == "No series plotted."
 
+
+def test_chart_factory_uses_fallback_when_matplotlib_is_disabled(monkeypatch):
+    fallback = object()
+    monkeypatch.setattr(module, "_HAS_MATPLOTLIB", False)
+    monkeypatch.setattr(module, "_FallbackChartWidget", lambda _parent=None: fallback)
+
+    chart = module._create_chart_widget()
+
+    assert chart is fallback
+

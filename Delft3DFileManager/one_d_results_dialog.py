@@ -182,6 +182,15 @@ class _FallbackChartWidget(QLabel):
         self.setText("Matplotlib is not available in this environment.")
 
 
+def _create_chart_widget(parent=None):
+    if _HAS_MATPLOTLIB:
+        try:
+            return _ResultsChartWidget(parent)
+        except (ImportError, RuntimeError):
+            pass
+    return _FallbackChartWidget(parent)
+
+
 class OneDResultsDialog(QDialog):
     """Interactive controls for mesh1d point and track results plots."""
 
@@ -230,7 +239,7 @@ class OneDResultsDialog(QDialog):
         controls.addWidget(QLabel("Track plot:"))
         controls.addWidget(self._plot_type_combo, 2)
 
-        self._chart = _ResultsChartWidget(self) if _HAS_MATPLOTLIB else _FallbackChartWidget(self)
+        self._chart = _create_chart_widget(self)
         if expanding is not None:
             self._chart.setSizePolicy(expanding, expanding)
 
