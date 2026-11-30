@@ -3,6 +3,7 @@ import pytest
 
 from Delft3DFileManager.Delft3DFileManager import Delft3DFileManager
 from Delft3DFileManager.grid_orthogonality import (
+    _face_circumcenter,
     edge_orthogonality,
     face_orthogonality,
     maximum_orthogonality,
@@ -68,6 +69,30 @@ def test_orthogonal_shared_edge_has_near_zero_cosine():
     assert results[0][:4] == (1, 2, 0, 1)
     assert results[0][-1] == pytest.approx(0.0, abs=1e-12)
     assert maximum_orthogonality(node_x, node_y, faces) == pytest.approx(0.0, abs=1e-12)
+
+
+def test_circumcenter_is_stable_for_large_coordinate_offsets():
+    offset = 1e8
+    points = np.array(
+        [
+            [offset, offset],
+            [offset + 1.0, offset],
+            [offset + 1.0, offset + 1.0],
+        ]
+    )
+
+    assert _face_circumcenter(points) == pytest.approx(
+        [offset + 0.5, offset + 0.5],
+        abs=2e-8,
+    )
+
+
+def test_orthogonality_is_scale_independent_for_small_meshes():
+    node_x, node_y, faces = _two_cell_mesh()
+
+    results = edge_orthogonality(node_x * 1e-10, node_y * 1e-10, faces)
+
+    assert results[0][-1] == pytest.approx(0.0, abs=1e-12)
 
 
 def test_face_values_use_worst_adjacent_internal_edge():

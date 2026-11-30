@@ -522,7 +522,7 @@ All three columns must be numeric and whitespace-separated.
 Load UGRID-format NetCDF files containing 1D and/or 2D computational mesh components.
 The plugin automatically detects and creates separate layers for each component found.
 
-NetCDF files whose global `description` is exactly `gdm_write_M2D_netcdf; v1.0` are treated as per-cell scalar values instead. Activate the matching 2D mesh layer before importing; the file's one-dimensional `data` array must have exactly one value per face. The plugin combines those values with the active mesh topology in a temporary UGRID NetCDF and loads it as a native mesh layer with scalar rendering enabled. This avoids creating a separate polygon feature for each cell. The original input and grid files are not changed. The temporary companion is intended for the current QGIS session and may not be available when reopening a saved project.
+NetCDF files whose global `description` is exactly `gdm_write_M2D_netcdf; v1.0` are treated as per-cell scalar values instead. Activate the matching 2D mesh layer before importing; the file's one-dimensional `data` array must have exactly one value per face. The importer validates the face count but cannot verify that a same-sized mesh has the same face identity or ordering, so confirm that the active layer is the exact source mesh. The plugin combines those values with the active mesh topology in a temporary UGRID NetCDF and loads it as a native mesh layer with scalar rendering enabled. This avoids creating a separate polygon feature for each cell. The original input and grid files are not changed. The temporary companion is intended for the current QGIS session and may not be available when reopening a saved project.
 
 When a UGRID file contains variables with extra dimensions beyond time and mesh space (for example sediment fraction or bed layer dimensions), and those variables are not handled by the regular loader, the plugin prompts for which non-topology data variables to include. Regular flow-element-center variables such as `mesh2d_mor_bl` are not offered again, but **Cumulative bed level change** remains available as a derived option. The plugin creates or reuses a sidecar NetCDF file (`*_qgis_flat.nc`) next to the source, flattens the selected variables into additional variables, and loads that flattened mesh file in QGIS.
 
@@ -1170,8 +1170,8 @@ pre-commit run --all-files
 
 Release:
 ```
-git tag v11.8.1
-git push origin v11.8.1
+git tag v11.8.2
+git push origin v11.8.2
 ```
 
 ## License

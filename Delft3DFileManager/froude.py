@@ -4,6 +4,8 @@ import os
 
 import numpy as np
 
+from .m2d_cell_vector import _find_mesh2d_topology, _topology_variables
+
 
 class FroudeError(RuntimeError):
     """Raised when MAP output cannot provide a valid Froude input."""
@@ -47,15 +49,26 @@ def create_froude_sidecar(source_path, output_path=None):
         values = compute_froude_number(depth, velocity)
         face_dimension = _face_dimension(source.variables[depth_name], source)
         time_dimension = _time_dimension(source.variables[depth_name], source)
+        topology_name = _find_mesh2d_topology(source)
+        topology_variables = _topology_variables(source, topology_name)
 
         with nc.Dataset(output_path, "w", format="NETCDF4") as derived:
-            _copy_dimensions(source, derived, {time_dimension, face_dimension})
-            _copy_topology(source, derived)
+            _copy_dimensions(
+                source,
+                derived,
+                (time_dimension, face_dimension),
+                topology_variables,
+            )
+            _copy_topology(source, derived, topology_variables)
             froude = derived.createVariable("froude_number", "f8", (time_dimension, face_dimension), fill_value=np.nan)
             froude[:] = values
-            froude.mesh = "mesh2d"
+            froude.mesh = topology_name
             froude.location = "face"
-            froude.coordinates = "mesh2d_face_x mesh2d_face_y"
+            face_coordinates = str(
+                getattr(source.variables[topology_name], "face_coordinates", "")
+            ).strip()
+            if face_coordinates:
+                froude.coordinates = face_coordinates
             froude.long_name = "Froude number"
             froude.units = "1"
             _copy_time(source, derived, time_dimension)
@@ -64,17 +77,54 @@ def create_froude_sidecar(source_path, output_path=None):
 
 
 def _find_field(dataset, suffixes):
+    variables = []
     for name, variable in dataset.variables.items():
-        text = " ".join(
-            (
-                str(name),
-                str(getattr(variable, "standard_name", "") or ""),
-                str(getattr(variable, "long_name", "") or ""),
-            )
-        ).lower().replace("_", "")
-        if any(suffix in text for suffix in suffixes) and _time_dimension(variable, dataset) and _face_dimension(variable, dataset):
+        text = _normalized_field_text(name, variable)
+        if _time_dimension(variable, dataset) and _face_dimension(variable, dataset):
+            variables.append((name, text))
+
+    for suffix in suffixes:
+        normalized_suffix = "".join(
+            character for character in suffix.lower() if character.isalnum()
+        )
+        for name, text in variables:
+            if normalized_suffix not in text:
+                continue
+            if suffix == "velocity" and _is_velocity_component(text):
+                continue
             return name
     return None
+
+
+def _normalized_field_text(name, variable):
+    text = " ".join(
+        (
+            str(name),
+            str(getattr(variable, "standard_name", "") or ""),
+            str(getattr(variable, "long_name", "") or ""),
+        )
+    ).lower()
+    return "".join(character for character in text if character.isalnum())
+
+
+def _is_velocity_component(text):
+    return any(
+        marker in text
+        for marker in (
+            "ucx",
+            "ucy",
+            "velocityx",
+            "velocityy",
+            "xvelocity",
+            "yvelocity",
+            "xcomponent",
+            "ycomponent",
+            "ucomponent",
+            "vcomponent",
+            "eastward",
+            "northward",
+        )
+    )
 
 
 def _time_dimension(variable, dataset):
@@ -93,30 +143,41 @@ def _read_time_face(variable, dataset):
     return np.ma.asarray(np.transpose(values, axes))
 
 
-def _copy_dimensions(source, derived, required):
-    for name in required:
-        derived.createDimension(name, len(source.dimensions[name]))
+def _copy_dimensions(source, derived, required, topology_variables=()):
+    dimension_names = list(required)
     for name in ("mesh2d_nNodes", "mesh2d_nEdges", "mesh2d_nMax_face_nodes", "Two"):
-        if name in source.dimensions and name not in derived.dimensions:
-            derived.createDimension(name, len(source.dimensions[name]))
+        if name in source.dimensions and name not in dimension_names:
+            dimension_names.append(name)
+    for variable_name in topology_variables:
+        for name in source.variables[variable_name].dimensions:
+            if name not in dimension_names:
+                dimension_names.append(name)
 
-
-def _copy_topology(source, derived):
-    topology_names = {
-        "mesh2d",
-        "mesh2d_node_x",
-        "mesh2d_node_y",
-        "mesh2d_edge_nodes",
-        "mesh2d_face_nodes",
-    }
-    for name in topology_names:
-        if name not in source.variables:
+    for name in dimension_names:
+        if name in derived.dimensions:
             continue
+        dimension = source.dimensions[name]
+        size = None if dimension.isunlimited() else len(dimension)
+        derived.createDimension(name, size)
+
+
+def _copy_topology(source, derived, topology_variables):
+    for name in topology_variables:
         source_variable = source.variables[name]
-        target = derived.createVariable(name, source_variable.datatype, source_variable.dimensions)
+        fill_value = getattr(source_variable, "_FillValue", None)
+        variable_options = (
+            {"fill_value": fill_value} if fill_value is not None else {}
+        )
+        target = derived.createVariable(
+            name,
+            source_variable.datatype,
+            source_variable.dimensions,
+            **variable_options,
+        )
         for attribute in source_variable.ncattrs():
-            setattr(target, attribute, getattr(source_variable, attribute))
-        target[:] = source_variable[:]
+            if attribute != "_FillValue":
+                setattr(target, attribute, getattr(source_variable, attribute))
+        target[...] = source_variable[...]
 
 
 def _copy_time(source, derived, time_dimension):

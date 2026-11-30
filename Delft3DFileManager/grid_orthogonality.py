@@ -15,12 +15,28 @@ def _face_circumcenter(points: np.ndarray) -> np.ndarray:
     if len(points) < 3:
         raise ValueError("A face must contain at least three nodes")
     reference = points[0]
-    matrix = 2.0 * (points[1:] - reference)
-    right_hand_side = np.sum(points[1:] ** 2, axis=1) - np.sum(reference ** 2)
-    center, _, rank, _ = np.linalg.lstsq(matrix, right_hand_side, rcond=None)
+    offsets = points[1:] - reference
+    matrix = 2.0 * offsets
+    right_hand_side = np.sum(offsets**2, axis=1)
+    center_offset, _, rank, _ = np.linalg.lstsq(matrix, right_hand_side, rcond=None)
     if rank < 2:
         raise ValueError("Cannot compute a circumcenter for a degenerate face")
-    return center
+    return reference + center_offset
+
+
+def _orthogonality_cosine(edge: np.ndarray, center_link: np.ndarray) -> float:
+    edge_length = np.linalg.norm(edge)
+    center_link_length = np.linalg.norm(center_link)
+    if edge_length == 0.0 or center_link_length == 0.0:
+        return 1.0
+    return abs(
+        float(
+            np.dot(
+                edge / edge_length,
+                center_link / center_link_length,
+            )
+        )
+    )
 
 
 def _shared_edges(face_nodes: Sequence[Sequence[int]]) -> list[tuple[int, int, int, int]]:
@@ -63,11 +79,7 @@ def edge_orthogonality(
     for first_node, second_node, first_face, second_face in _shared_edges(faces):
         edge = node_coordinates[second_node] - node_coordinates[first_node]
         center_link = centers[second_face] - centers[first_face]
-        denominator = np.linalg.norm(edge) * np.linalg.norm(center_link)
-        if denominator <= np.finfo(float).eps:
-            cosine = 1.0
-        else:
-            cosine = abs(float(np.dot(edge, center_link) / denominator))
+        cosine = _orthogonality_cosine(edge, center_link)
         results.append((first_node, second_node, first_face, second_face, cosine))
 
     if not results:
@@ -180,13 +192,7 @@ def mesh_properties(
             first_face, second_face = incident_faces[:2]
             edge = node_coordinates[second_node] - node_coordinates[first_node]
             center_link = centers[second_face] - centers[first_face]
-            denominator = np.linalg.norm(edge) * np.linalg.norm(center_link)
-            if denominator <= np.finfo(float).eps:
-                cosine = 1.0
-            else:
-                cosine = abs(
-                    float(np.dot(edge, center_link) / denominator)
-                )
+            cosine = _orthogonality_cosine(edge, center_link)
             orthogonality_by_edge[(first_node, second_node)] = cosine
             if compute_face_quality:
                 for face_id in incident_faces:

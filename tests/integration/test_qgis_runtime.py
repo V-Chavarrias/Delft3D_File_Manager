@@ -99,7 +99,7 @@ def test_bridge_import_and_export_use_real_qgis_layers(
             project.removeMapLayer(layer_id)
 
 
-def test_partitioned_mesh_dataset_groups_use_real_qgis_provider(
+def test_partitioned_mesh_layers_are_grouped_by_real_qgis_provider(
     qgis_runtime,
     tmp_path,
 ):
@@ -124,7 +124,6 @@ def test_partitioned_mesh_dataset_groups_use_real_qgis_provider(
             28992,
             group_name,
             topology_names=["Mesh2d"],
-            expect_data_variables=True,
         )
 
         group = root.findGroup(group_name)
@@ -140,9 +139,6 @@ def test_partitioned_mesh_dataset_groups_use_real_qgis_provider(
             assert isinstance(layer, QgsMeshLayer)
             assert layer.isValid()
             assert layer.meshFaceCount() > 0
-            provider = layer.dataProvider()
-            assert provider is not None
-            assert provider.datasetGroupCount() > 0
     finally:
         plugin._disconnect_partition_mesh_sync_sessions()
         for layer_id in set(project.mapLayers()) - original_layer_ids:
@@ -150,3 +146,45 @@ def test_partitioned_mesh_dataset_groups_use_real_qgis_provider(
         group = root.findGroup(group_name)
         if group is not None:
             root.removeChildNode(group)
+
+
+def test_ugrid_dataset_values_load_from_real_qgis_provider(
+    qgis_runtime,
+    tmp_path,
+):
+    from qgis.core import QgsMeshDatasetIndex, QgsProject
+    import Delft3DFileManager.Delft3DFileManager as plugin_module
+
+    repository_root = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+    source_path = os.path.join(
+        repository_root,
+        "data",
+        "model_02",
+        "Waal_z_net.nc",
+    )
+    project = QgsProject.instance()
+    original_layer_ids = set(project.mapLayers())
+    plugin = plugin_module.Delft3DFileManager(FakeQgisInterface())
+
+    try:
+        layer = plugin._load_mesh2d_layer(
+            source_path,
+            "Waal_z_net",
+            28992,
+            f"runtime_mesh_{tmp_path.name}",
+            topology_names=["Mesh2d"],
+            expect_data_variables=True,
+        )
+
+        assert layer.isValid()
+        assert layer.meshFaceCount() == 1949
+        provider = layer.dataProvider()
+        assert provider.datasetGroupCount() == 1
+        assert provider.datasetGroupMetadata(0).name() == "Bed Elevation"
+
+        dataset_index = QgsMeshDatasetIndex(0, 0)
+        assert provider.datasetValue(dataset_index, 0).scalar() == pytest.approx(7.72)
+        assert provider.datasetValue(dataset_index, 1).scalar() == pytest.approx(6.98)
+    finally:
+        for layer_id in set(project.mapLayers()) - original_layer_ids:
+            project.removeMapLayer(layer_id)
