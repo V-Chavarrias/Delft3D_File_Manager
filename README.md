@@ -15,11 +15,11 @@ Delft3D File Manager brings common Delft3D FM pre-processing, inspection, and po
 
 The plugin is intended for Delft3D FM modelers and GIS users who need to move between model files and map-based analysis. It supports complete simulation imports, mesh and partition inspection, cross-section and boundary-condition viewing, 1D and 2D result exploration, derived mesh calculations, bed-level interpolation, and creation of Delft3D-ready network and roughness-related inputs. Imported data is added to the current QGIS project as native mesh, vector, or table layers where possible, while derived outputs are written to documented NetCDF or ASCII side-cars.
 
-It supports QGIS 3.40 and newer QGIS 3 releases, as well as QGIS 4.x. The CI runtime test uses QGIS 3.40.15; QGIS 4.0.3 has been smoke-tested locally. The plugin is designed to keep original model files unchanged unless an explicit in-place write operation is selected.
+It supports QGIS 3.40 and newer QGIS 3 releases, as well as QGIS 4.x. The CI workflow is configured to test QGIS 3.40.15 and QGIS 4.0.3. QGIS 4.0.3 has also been smoke-tested locally. The plugin is designed to keep original model files unchanged unless an explicit in-place write operation is selected.
 
 ## Compatibility
 - QGIS 3.40 and newer QGIS 3 releases, and QGIS 4.x.
-- The packaged-plugin CI test runs against QGIS 3.40.15. QGIS 4.0.3 runtime and packaged-plugin smoke tests have also passed locally; broader QGIS 4 CI coverage remains a follow-up.
+- The QGIS CI workflow runs runtime integration and packaged-plugin lifecycle checks against QGIS 3.40.15 and QGIS 4.0.3 using pinned container images. QGIS 4.0.3 runtime and packaged-plugin smoke tests have passed locally.
 
 ## Features
 - Installs the required Python dependencies from the plugin menu.

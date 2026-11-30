@@ -11,10 +11,19 @@ permissions:
 
 jobs:
   packaged-plugin-lifecycle:
+    name: QGIS runtime (${{ matrix.qgis_version }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - qgis_version: "3.40.15"
+            image: qgis/qgis:3.40.15-noble@sha256:d664f1eca1ef4f615efd92b944c90896622bc75f0446357dc50c2e56b379ddd9
+          - qgis_version: "4.0.3"
+            image: qgis/qgis:4.0.3-trixie@sha256:23c12670e69909e8659a5c098aa307996735a5763b9ff9c3268bdeeee1a10916
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
-      image: qgis/qgis:3.40.15-noble@sha256:d664f1eca1ef4f615efd92b944c90896622bc75f0446357dc50c2e56b379ddd9
+      image: ${{ matrix.image }}
       env:
         QT_QPA_PLATFORM: offscreen
         QGIS_PREFIX_PATH: /usr
@@ -22,6 +31,14 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Run real-QGIS integration tests
+        run: >-
+          python3 -m pytest
+          --confcutdir=tests/integration
+          tests/integration
+          -m qgis_runtime
+          -v
 
       - name: Run packaged-plugin lifecycle test
         run: >-

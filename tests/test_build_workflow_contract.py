@@ -26,3 +26,18 @@ def test_qgis_e2e_is_a_blocking_pull_request_check():
     workflow = QGIS_E2E_WORKFLOW.read_text(encoding="utf-8")
 
     assert "continue-on-error:" not in workflow
+
+
+def test_qgis_e2e_runs_the_real_qgis_integration_tier():
+    workflow = QGIS_E2E_WORKFLOW.read_text(encoding="utf-8")
+
+    assert "--confcutdir=tests/integration" in workflow
+    assert "tests/integration" in workflow
+    assert "-m qgis_runtime" in workflow
+
+
+def test_qgis_e2e_matrix_covers_pinned_qgis_3_and_4_images():
+    workflow = QGIS_E2E_WORKFLOW.read_text(encoding="utf-8")
+
+    assert "qgis/qgis:3.40.15-noble@sha256:" in workflow
+    assert "qgis/qgis:4.0.3-trixie@sha256:" in workflow

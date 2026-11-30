@@ -4,7 +4,7 @@
 **Repository:** `V-Chavarrias/Delft3D_File_Manager`
 **Audited revision:** `fc0233e` (`Sediment reading`)
 **Remediation version:** 11.8.1
-**Status:** Packaging, workflow, support-floor, plotting-test, and documentation fixes are in the current working tree. Real-QGIS coverage and the broader feature-by-feature review remain incomplete.
+**Status:** Earlier packaging, support-floor, plotting-test, and documentation fixes are committed. The added real-QGIS coverage and QGIS 3/4 CI matrix are in the current working tree and have not been run on GitHub; broader real-QGIS coverage and the feature-by-feature review remain incomplete.
 
 This is a continuation document for future audit and remediation sessions. “Confirmed” means the behavior follows directly from the workflow/source or was reproduced by a check in this environment. Coverage gaps and compatibility claims are risks to investigate, not proof of a functional bug.
 
@@ -12,17 +12,18 @@ This is a continuation document for future audit and remediation sessions. “Co
 
 | Check | Result |
 | --- | --- |
-| Full pytest suite with branch coverage | **518 passed, 2 skipped**, 61.60% total coverage (62% rounded); 55% configured floor passed. |
-| QGIS 4.0.3 runtime integration | **1 passed**. |
+| Full pytest suite with branch coverage | **520 passed, 3 skipped**, 61.60% total coverage (62% rounded); 55% configured floor passed. |
+| QGIS 4.0.3 runtime integration | **2 passed**, including partitioned mesh provider and dataset-group loading. |
 | Packaged-plugin lifecycle in QGIS 4.0.3 | **1 passed**. |
+| QGIS 4 CI image | The official `qgis/qgis:4.0.3-trixie` image digest was verified and added to the workflow matrix; GitHub has not run the updated workflow yet. |
 | Matplotlib-enabled and fallback dialog tests | All three dialog test modules ran in the full suite; fallback-selection regression tests cover the no-matplotlib branch. Matplotlib is now a test dependency but remains optional at plugin runtime. |
-| Workflow YAML and contract checks | All three workflow files parse; release packaging, one tag trigger, pinned Python, least-privilege permissions, and blocking QGIS E2E behavior are covered by tests. |
+| Workflow YAML and contract checks | All three workflow files parse; release packaging, one tag trigger, pinned Python, least-privilege permissions, blocking QGIS E2E behavior, the real-QGIS integration tier, and pinned QGIS 3/4 container images are covered by tests. |
 | Qt/QGIS API name probe in QGIS 4.0.3 | All 40 extracted Qt/QGIS attribute chains resolved. Common `QVariant` field types also worked with a QGIS memory vector layer. |
 | Static analysis | Pyflakes reported no undefined names. It did report unused imports/locals and f-strings without placeholders; these are low-priority cleanup/review leads, not confirmed defects by themselves. |
 
-The two standard-suite skips were:
+The three standard-suite skips were:
 
-- The real-QGIS integration and E2E modules are skipped inside the unit-test process because it installs QGIS stubs. Separate QGIS 4.0.3 runs exercised one test in each tier.
+- The two real-QGIS integration tests and packaged-plugin E2E test are skipped inside the unit-test process because it installs QGIS stubs. Separate QGIS 4.0.3 runs exercised both integration tests and the lifecycle E2E.
 
 Reproduce the core checks from the repository root:
 
@@ -77,10 +78,10 @@ The QGIS launcher path is machine-specific. The QGIS 3.34.13 and 3.44.6 director
 - **Severity:** Medium
 - **Confidence:** High.
 - **Status:** Partially addressed.
-- **Evidence:** [`tests/conftest.py`](../tests/conftest.py#L1) installs QGIS mocks for the standard suite; [`fixtures_qgis_mocks.py`](../tests/fixtures_qgis_mocks.py#L3) builds those mocks with `MagicMock`. The real-QGIS integration test currently exercises bridge import/export ([`test_qgis_runtime.py`](../tests/integration/test_qgis_runtime.py#L45)). The E2E workflow triggers on pull requests ([`qgis-e2e.yml`](../.github/workflows/qgis-e2e.yml#L4)) and now blocks them, but its runtime surface remains small.
+- **Evidence:** [`tests/conftest.py`](../tests/conftest.py#L1) installs QGIS mocks for the standard suite; [`fixtures_qgis_mocks.py`](../tests/fixtures_qgis_mocks.py#L3) builds those mocks with `MagicMock`. Real-QGIS tests exercise bridge import/export ([`test_qgis_runtime.py`](../tests/integration/test_qgis_runtime.py#L45)) and partitioned mesh layer grouping with real dataset groups ([`test_qgis_runtime.py`](../tests/integration/test_qgis_runtime.py#L102)). The blocking PR workflow now runs this integration tier and the packaged-plugin lifecycle test against pinned QGIS 3.40.15 and 4.0.3 container images ([`qgis-e2e.yml`](../.github/workflows/qgis-e2e.yml#L26)).
 - **Impact:** Incorrect QGIS API names, signatures, provider behavior, or version-specific behavior can pass the bulk unit suite. The current real-runtime tests cover only a small fraction of the plugin’s import, mesh, dataset, and export surface.
-- **Resolution:** The QGIS 3.40.15 packaged-plugin E2E job is now blocking for pull requests; QGIS 4.0.3 runtime and package lifecycle tests passed locally after the changes.
-- **Remaining:** Real-QGIS coverage still exercises only smoke paths, and QGIS 4 is not yet a CI runtime. Expand coverage around UGRID/partitions, mesh datasets, 1D MAP/HIS, restart, and exports; add a QGIS 4 CI runtime when a verified runner/image is available.
+- **Resolution:** The blocking PR job now runs the integration tier and packaged-plugin lifecycle in pinned QGIS 3.40.15 and QGIS 4.0.3 containers. Both integration tests passed locally on QGIS 4.0.3.
+- **Remaining:** The updated GitHub matrix has not yet run. Runtime coverage remains narrow and does not yet test the complete UGRID import flow, partition ownership masking, 1D MAP/HIS, restart, or broader exports.
 
 ### TEST-02 — Optional matplotlib branches are skipped in the normal test environment
 
@@ -96,7 +97,7 @@ The QGIS launcher path is machine-specific. The QGIS 3.34.13 and 3.44.6 director
 - **Severity:** Medium
 - **Confidence:** Medium — the declared floor and validation gap are confirmed; the exact oldest working QGIS release remains unverified.
 - **Status:** Addressed conservatively; reassess only if older QGIS releases are to be supported.
-- **Evidence:** [`metadata.txt`](../Delft3DFileManager/metadata.txt#L3) now declares `qgisMinimumVersion=3.40`, matching the QGIS 3.40.15 runtime used by the blocking E2E workflow. The standard Python test matrix remains Python 3.10–3.12 ([`test.yml`](../.github/workflows/test.yml#L13)); QGIS 4.0.3 runtime and package smoke tests passed locally.
+- **Evidence:** [`metadata.txt`](../Delft3DFileManager/metadata.txt#L3) now declares `qgisMinimumVersion=3.40`, matching the QGIS 3.40.15 runtime configured in the blocking E2E workflow. The standard Python test matrix remains Python 3.10–3.12 ([`test.yml`](../.github/workflows/test.yml#L13)); QGIS 4.0.3 runtime and package smoke tests passed locally.
 - **Impact:** Older, unvalidated QGIS 3 versions are no longer advertised as supported.
 - **Resolution:** Raised the declared floor to QGIS 3.40 and aligned the README and plugin `about` text. QGIS 4 remains supported; CI coverage beyond the tested QGIS 3.40.15 and local QGIS 4.0.3 smoke tests remains limited.
 
@@ -137,12 +138,12 @@ Pyflakes found no undefined names. Unused imports, unused locals (including `nor
 ## Suggested order for continuation
 
 1. Review and merge the fixes for **PKG-01**, **CI-01/02/03**, **TEST-02**, **COMPAT-01**, and **DOC-01**.
-2. Expand real-QGIS coverage from the current smoke tests, beginning with UGRID/partition and result viewers; investigate a verified QGIS 4 CI runtime (**TEST-01**).
+2. Verify the first GitHub run of the QGIS 3/4 CI matrix, then expand real-QGIS coverage from the current tests, beginning with partition ownership and result viewers (**TEST-01**).
 3. Continue the feature-by-feature review using the coverage hotspots above; record newly confirmed issues with a reproduction or a focused test before treating them as bugs.
 
 ## Audit boundaries
 
 - The remediation changes are in the working tree and have not been committed or released.
 - The broad functional review of every importer/exporter and GUI workflow is not complete. The earlier parallel review agents were cancelled before returning findings; their work is not represented here.
-- Real-QGIS execution was confirmed on QGIS 4.0.3, and the blocking CI E2E runtime uses QGIS 3.40.15. QGIS 4 CI coverage and broader version-specific behavior remain to be established.
+- Real-QGIS execution was confirmed locally on QGIS 4.0.3; the blocking CI matrix is configured for QGIS 3.40.15 and QGIS 4.0.3 but has not been triggered against GitHub.
 - No release was created, and no workflow was triggered against GitHub during this review.
