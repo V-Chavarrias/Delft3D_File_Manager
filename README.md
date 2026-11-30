@@ -1132,8 +1132,10 @@ python -m pytest --cov=Delft3DFileManager --cov-report=term-missing --cov-report
 The full `python -m pytest` run also looks for a QGIS 4 Python launcher on
 Windows and runs the real-QGIS integration tests in a separate process,
 isolated from the unit-test stubs. Set `QGIS_PYTHON` to override the automatic
-search. The QGIS Python environment must have `pytest` installed; with OSGeo4W,
-install it using that installation's `python-qgis.bat -m pip install --user pytest`.
+search. The QGIS Python environment must have `pytest` and `netCDF4` installed;
+with OSGeo4W, install them using that installation's
+`python-qgis.bat -m pip install --user pytest netCDF4`. The CI workflow installs
+`python3-netcdf4` in the QGIS containers because the images do not include it.
 
 Real-QGIS integration and end-to-end tests use actual QGIS/Qt classes. Run
 these heavier checks before pushing, using QGIS's Python launcher and

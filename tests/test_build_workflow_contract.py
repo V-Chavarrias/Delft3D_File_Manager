@@ -36,6 +36,13 @@ def test_qgis_e2e_runs_the_real_qgis_integration_tier():
     assert "-m qgis_runtime" in workflow
 
 
+def test_qgis_e2e_installs_netcdf4_before_runtime_tests():
+    workflow = QGIS_E2E_WORKFLOW.read_text(encoding="utf-8")
+
+    assert "python3-netcdf4" in workflow
+    assert workflow.index("python3-netcdf4") < workflow.index("-m qgis_runtime")
+
+
 def test_qgis_e2e_matrix_covers_pinned_qgis_3_and_4_images():
     workflow = QGIS_E2E_WORKFLOW.read_text(encoding="utf-8")
 

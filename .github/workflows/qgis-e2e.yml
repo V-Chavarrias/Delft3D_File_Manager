@@ -32,6 +32,16 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      # The QGIS images do not ship netCDF4, which the plugin needs to read
+      # UGRID/MAP files. The distro package matches the system Python and numpy.
+      - name: Install plugin runtime dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3-netcdf4
+          python3 -c "import netCDF4; print('netCDF4', netCDF4.__version__)"
+
       - name: Run real-QGIS integration tests
         run: >-
           python3 -m pytest
