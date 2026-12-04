@@ -29,6 +29,8 @@ def _chart():
     chart._y_axis_label = "y"
     chart._colorbar = None
     chart._patch_mesh = None
+    chart._layer_lines = None
+    chart._show_layer_lines = False
     chart._y_limits = (None, None)
     chart._color_limits = (None, None)
     chart._auto_y_limits = None
@@ -94,6 +96,46 @@ def test_limits_apply_to_displayed_patch_without_redraw():
     chart.set_color_limits(None, None)
     assert chart._axes.get_ylim() == (8.0, 10.0)
     assert mesh.get_clim() == pytest.approx((0.1, 0.4))
+
+
+def test_toggle_layer_lines_traces_boundaries_and_preserves_patch_view():
+    chart = _chart()
+    x, elevations, values = _patch_args()
+    elevations[:, 1] -= 0.25
+    chart.set_patch(x, elevations, values)
+    mesh = chart._patch_mesh
+    colorbar = chart._colorbar
+    chart._axes.set_xlim(0.5, 1.5)
+    chart.set_y_limits(8.5, 9.5)
+    chart.set_color_limits(0.0, 1.0)
+
+    lines = chart._layer_lines
+    assert not lines.get_visible()
+    chart.set_layer_lines_visible(True)
+    assert lines.get_visible()
+    segments = lines.get_segments()
+    assert len(segments) == len(elevations)
+    for segment, boundary in zip(segments, elevations):
+        np.testing.assert_array_equal(segment, np.column_stack((x, boundary)))
+
+    chart.set_layer_lines_visible(False)
+    assert not lines.get_visible()
+    assert chart._patch_mesh is mesh
+    assert chart._colorbar is colorbar
+    assert mesh.get_clim() == (0.0, 1.0)
+    assert chart._axes.get_xlim() == (0.5, 1.5)
+    assert chart._axes.get_ylim() == (8.5, 9.5)
+
+
+def test_layer_lines_preference_applies_to_new_patches_but_not_profiles():
+    chart = _chart()
+    chart.set_patch(*_patch_args())
+    chart.set_layer_lines_visible(True)
+    chart.set_profile([(0.0, 1.0), (1.0, 2.0)])
+    assert not chart._axes.collections
+    assert len(chart._axes.lines) == 1
+    chart.set_patch(*_patch_args())
+    assert chart._layer_lines.get_visible()
 
 
 def test_substrate_selection_redraws_patch_along_last_line(plugin):

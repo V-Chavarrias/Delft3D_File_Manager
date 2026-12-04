@@ -6,6 +6,7 @@ import math
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QPainter, QPen
 from qgis.PyQt.QtWidgets import (
+    QCheckBox,
     QDialog,
     QDoubleSpinBox,
     QComboBox,
@@ -43,6 +44,7 @@ def _qpainter_render_hint(name):
 
 try:
     from matplotlib import dates as mdates
+    from matplotlib.collections import LineCollection
     try:
         from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
     except Exception:
@@ -227,6 +229,8 @@ class _MatplotlibProfileChartWidget(FigureCanvasQTAgg):
         self._y_axis_label = "z [m]"
         self._colorbar = None
         self._patch_mesh = None
+        self._layer_lines = None
+        self._show_layer_lines = False
         self._y_limits = (None, None)
         self._color_limits = (None, None)
         self._auto_y_limits = None
@@ -295,6 +299,13 @@ class _MatplotlibProfileChartWidget(FigureCanvasQTAgg):
         self._apply_color_limits()
         self.draw_idle()
 
+    def set_layer_lines_visible(self, visible):
+        """Show or hide substrate layer boundaries without rebuilding the patch."""
+        self._show_layer_lines = visible
+        if self._layer_lines is not None:
+            self._layer_lines.set_visible(visible)
+            self.draw_idle()
+
     def _apply_y_limits(self):
         if self._auto_y_limits is None:
             return
@@ -321,6 +332,7 @@ class _MatplotlibProfileChartWidget(FigureCanvasQTAgg):
                 pass
             self._colorbar = None
         self._patch_mesh = None
+        self._layer_lines = None
         self._auto_y_limits = None
         self._auto_color_limits = None
         self._axes.clear()
@@ -342,6 +354,12 @@ class _MatplotlibProfileChartWidget(FigureCanvasQTAgg):
             )
             mesh.autoscale_None()
             self._patch_mesh = mesh
+            # Each row follows one layer boundary along the slice, not a cell outline.
+            self._layer_lines = LineCollection(
+                mesh.get_coordinates(), colors="black", linewidths=0.6,
+                visible=self._show_layer_lines,
+            )
+            self._axes.add_collection(self._layer_lines, autolim=False)
             self._auto_color_limits = mesh.get_clim()
             self._auto_y_limits = self._axes.get_ylim()
             self._colorbar = self._figure.colorbar(mesh, ax=self._axes)
@@ -479,6 +497,11 @@ class CrossSectionProfileDialog(QDialog):
             limits_layout.addWidget(QLabel("color limits:"))
             limits_layout.addWidget(self._limit_edits["c_min"])
             limits_layout.addWidget(self._limit_edits["c_max"])
+            if hasattr(self._chart_widget, "set_layer_lines_visible"):
+                layer_lines = QCheckBox("Show layer lines")
+                layer_lines.setToolTip("Show boundaries between substrate layers")
+                layer_lines.toggled.connect(self._chart_widget.set_layer_lines_visible)
+                limits_layout.addWidget(layer_lines)
         limits_layout.addStretch(1)
 
         layout = QVBoxLayout(self)

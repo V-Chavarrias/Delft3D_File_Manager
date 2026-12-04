@@ -186,6 +186,9 @@ compatible sediment table already present in the QGIS project.
 Use the **y limits** and **color limits** fields (empty = automatic) to change
 the axis and color range of the plot on display without resampling it. Press
 Enter to apply; clear a field and press Enter to restore its automatic limit.
+For substrate patches, check **Show layer lines** beside **color limits** to
+trace the layer boundaries in black. Uncheck it to return to the fill-only
+view (the default). Toggling the lines preserves the zoom and color scale.
 
 ### Large MAP Viewer
 
@@ -1172,8 +1175,8 @@ pre-commit run --all-files
 
 Release:
 ```
-git tag v11.8.2
-git push origin v11.8.2
+git tag v11.9.0
+git push origin v11.9.0
 ```
 
 ## License
